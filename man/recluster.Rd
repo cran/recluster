@@ -13,14 +13,14 @@ cluster dendrograms whose topology and bootstrap supports are affected by the or
 rows in the original matrix. Moreover, visualisation of biogeographical regionalisation 
 can be facilitated by a combination of hierarchical clustering and multi-dimensional 
 scaling. The recluster package provides robust techniques to visualise and analyse 
-pattern of biodiversity and to improve occurrence data for cryptic taxa. Other functions related to recluster (e.g. the biodecrypt family) are currently available in GitHub at https://github.com/leondap/recluster.
+pattern of biodiversity and to improve occurrence data for cryptic taxa.
 }
 \details{
 \tabular{ll}{
 Package: \tab recluster\cr
 Type: \tab Package\cr
-Version: \tab 2.9\cr
-Date: \tab 2020-07-25\cr
+Version: \tab 3.0\cr
+Date: \tab 2020-05-09\cr
 License: \tab GPL (>= 2.0)\cr
 }
 }
@@ -130,5 +130,19 @@ plot(ex2,col=c(1:5),pch=19,xlim=c(0,6),ylim=c(0,6),cex=2)
 procr1<-recluster.procrustes(ex1,ex2,num=4)
 plot(procr1$X,col=c(1:4),pch=19,xlim=c(-4,4),ylim=c(-4,4),cex=2)
 plot(procr1$Yrot,col=c(1:5),pch=19,xlim=c(-4,4),ylim=c(-4,4),cex=2)
+
+# Create an example for biodecrypt
+mat<-rbind(cbind(rnorm(n = 20, mean = 1, sd = 4),rnorm(n = 20, mean = 40, sd = 3)),
+cbind(rnorm(n = 20, mean = 7, sd = 5),rnorm(n = 20, mean = 45, sd = 2)))
+
+id<-c(rep(1,20),rep(2,20))
+id[sample(c(1:40))[1:10]]<-0
+
+# Perform biodecrypt with default parameters 
+# alpha gets high to include 95% of defaults cases and hulls are almost convex 
+attribution<-biodecrypt(mat,id, clipToCoast="no")
+#plot the results
+plot(mat,type="n")
+biodecrypt.plot(attribution)
 }
 }

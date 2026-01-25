@@ -42,8 +42,8 @@ recluster.plot.pie<-function(long, lat, mat=NULL, distance=NULL, loc=NULL, areas
 		specim<-which(loc==i)
 		if(length(specim)==1){
 			specimens<-c(long[specim], lat[specim],mat[specim,])
-			floating.pie(specimens[1],specimens[2],1,radius=minsize,border=NA,col=rgb(specimens[5], specimens[6], specimens[7], maxColorValue = 255))
-			draw.circle(specimens[1],specimens[2],radius=minsize)
+			plotrix::floating.pie(specimens[1],specimens[2],1,radius=minsize,border=NA,col=rgb(specimens[5], specimens[6], specimens[7], maxColorValue = 255))
+			plotrix::draw.circle(specimens[1],specimens[2],radius=minsize)
 		}
 	if(length(specim)>1){
 		specimens<-cbind(long[specim], lat[specim],mat[specim,])
@@ -59,8 +59,8 @@ recluster.plot.pie<-function(long, lat, mat=NULL, distance=NULL, loc=NULL, areas
 		}else{
 			rad<-minsize
 		}
-		floating.pie(mean(specimens[,1]),mean(specimens[,2]),rep(1,length(specim)),border=NA,radius=rad,col=rgb(specimens[, 5], specimens[, 6], specimens[, 7], maxColorValue = 255))
-		draw.circle(mean(specimens[,1]),mean(specimens[,2]),radius=rad)
+		plotrix::floating.pie(mean(specimens[,1]),mean(specimens[,2]),rep(1,length(specim)),border=NA,radius=rad,col=rgb(specimens[, 5], specimens[, 6], specimens[, 7], maxColorValue = 255))
+		plotrix::draw.circle(mean(specimens[,1]),mean(specimens[,2]),radius=rad)
 		}
 	}
 }

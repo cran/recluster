@@ -7,10 +7,10 @@ Computes the dissimilarity contained in a distance matrix which is explained by 
 This function computes the fraction of the distances contained in a dissimilarity matrix which is explained by a clustering solution of the elements. The value is obtained by computing the sum of all the dissimilarity values among elements belonging to different clusters and divided by the sum of all the cells of the original dissimilarity matrix.
 }
 \usage{
-recluster.expl(mat, clust)
+recluster.expl(dist, clust)
 }
 \arguments{
-  \item{mat}{
+  \item{dist}{
 A dissimilarity matrix
 }
  \item{clust}{
