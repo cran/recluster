@@ -5,18 +5,14 @@ An algorithm to attribute unidentified occurrence data based on a subset of iden
 records
 }
 \description{
-biodecrypt uses the function ahull from package alphahull to construct concave 
-hulls with custom concavity (alpha) for each taxon. This function can also remove sea or 
-ground areas from the analysis based on a SpatialPolygonsDataFrame representing the area of interest. 
-The main input is represented by: i) a matrix of longitude and 
-latitude (decimal degrees of longitude and latitude, WGS84) for all occurrence records, 
-ii) a vector indicating species membership of each record in the same order of the matrix 
-(1,2..n for known species and 0 for cases to be attributed). 
-By using spatial coordinates, the list of identified records and 
-alpha values, biodecrypt computes a concave hull for each species based on known 
-records. Then, the function attempts to attribute unknown cases to their most likely 
-species based on the comparison of hull localtion, geometry and the location of 
-occurrence data (see details). 
+biodecrypt uses the ahull function from the alphahull package to construct concave hulls with taxon-specific concavity (alpha) values. This function can also exclude marine or terrestrial areas from the analysis based on a SpatialPolygonsDataFrame representing the area of interest.
+
+The main inputs are:
+i) a matrix of longitude and latitude coordinates (decimal degrees, WGS84) for all occurrence records;
+ii) a vector indicating the species membership of each record, in the same order as the matrix (values 1, 2, …, n for known species and 0 for records to be assigned).
+
+Using spatial coordinates, the set of identified records, and the corresponding alpha values, biodecrypt computes a concave hull for each species based on known occurrences. The function then attempts to assign unknown records to their most likely species by comparing hull location, geometry, and the spatial position of occurrence data (see details).
+
 }
 \usage{
 biodecrypt(mat, id, alpha = NULL, ratio = 2.5, buffer = 90000, polygon=NULL, 
@@ -71,22 +67,17 @@ The name to be plotted on the graph
 }
 }
 \details{
-Once the hulls for species are drawn according to the distribution of known records, 
-each unidentified record could be either: i) inside more than one hull, ii) inside a single hull, or iii) outside all hulls. 
-- Cases inside more than one hull
- In this case, the function cannot attribute the unidentified records to a species and 
- only the a priori identified records belonging to intersection areas are passed to the final vector as identified. 
-- Cases inside a single hull
- The unidentified records falling inside a single hull are attributed to that species 
- if their distance to any other hull is higher than a buffer value provided by the user. Unidentified records inside the buffer of another hull are not attributed.
-- Cases outside all hulls
- The unidentified records which do not fall inside any hull are attributed to the 
- closest hull if: i) the distance from the second nearest hull is higher than the 
- buffer and if ii) the ratio between the minimum distance to the second closest hull and to the closest hull is more than a value indicated by the user (ratio).
-- Check for distances from the nearest identified record
- As described above, the attribution of unknown records is strictly determined by the 
- distance from the hulls. The biodecrypt function also contains an option (checkdist=T) to check if cases attributed to a given species based on relative distance from hulls are closer to an identified record of another species, which may occasionally occur. If this option is selected (as in the default settings) these cases are not attributed to any species.
-In general, alpha values <5 return small and fragmented hulls with low predictive power; moreover, depending on the topology of occurrence data, some low alpha values could return no hulls. In this cases, biodecrypt tries to increase alpha up the the lowest value for which a hull is obtained. The alpha values used is stored in the alphaused vector.
+Once species-specific hulls are constructed using the distribution of known records, each unidentified record may fall into one of the following situations: (i) inside more than one hull, (ii) inside a single hull, or (iii) outside all hulls.
+
+Unidentified records falling inside more than one hull cannot be unambiguously assigned to a species. In this case, no attribution is performed, and only a priori identified records belonging to hull intersection areas are retained as identified in the final output.
+
+Unidentified records falling inside a single hull are attributed to that species only if their minimum distance to any other hull is greater than a user-defined buffer value. Records falling within the buffer distance of another hull are not attributed.
+
+Unidentified records falling outside all hulls are attributed to the nearest hull if both of the following conditions are met: (i) the distance to the second-nearest hull is greater than the buffer value, and (ii) the ratio between the distance to the second-nearest hull and the distance to the nearest hull exceeds a user-defined threshold.
+
+As described above, record attribution is primarily based on distances to species hulls. However, biodecrypt also provides an optional check to verify whether records attributed to a species based on hull distances are actually closer to an identified record of another species. Such cases may occasionally occur; when this option is enabled (default), these records are not attributed to any species.
+
+In general, alpha values lower than 5 tend to produce small and fragmented hulls with low predictive power. Additionally, depending on the spatial configuration of occurrence data, low alpha values may result in no hull being generated. In such cases, biodecrypt automatically increases alpha to the minimum value for which a hull can be constructed. The final alpha values used are stored in the alphaused vector.
 }
 \value{
 \item{type}{

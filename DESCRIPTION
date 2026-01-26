@@ -1,11 +1,12 @@
 Package: recluster
 Type: Package
 Title: Ordination Methods for the Analysis of Beta-Diversity Indices
-Version: 3.4
+Version: 3.5
 Date: 2026-01-25
 Depends: R (>= 4.0.0)
 Imports: alphahull, ape, sf, sp, vegan, grDevices, graphics, stats,
         utils, phytools, phangorn, picante, cluster, plotrix
+Suggests: betapart
 Authors@R: c(
     person(given = "Leonardo", family = "Dapporto",
            role = c("aut", "cre"),
@@ -22,14 +23,14 @@ Authors@R: c(
            role = "aut")
     )
 Maintainer: Leonardo Dapporto <leondap@gmail.com>
-Description: The analysis of different aspects of biodiversity requires specific algorithms. For example, in regionalisation analyses, the high frequency of ties and zero values in dissimilarity matrices produced by Beta-diversity turnover produces hierarchical cluster dendrograms whose topology and bootstrap supports are affected by the order of rows in the original matrix. Moreover, visualisation of biogeographical regionalisation can be facilitated by a combination of hierarchical clustering and multi-dimensional scaling. The recluster package provides robust techniques to visualise and analyse pattern of biodiversity and to improve occurrence data for cryptic taxa.
+Description: The analysis of different aspects of biodiversity requires specific algorithms. For example, in regionalisation analyses, the high frequency of ties and zero values in dissimilarity matrices produced by Beta-diversity turnover produces hierarchical cluster dendrograms whose topology and bootstrap supports are affected by the order of rows in the original matrix. Moreover, visualisation of biogeographical regionalisation can be facilitated by a combination of hierarchical clustering and multi-dimensional scaling. The recluster package provides robust techniques to visualise and analyse patterns of biodiversity and to improve occurrence data for cryptic taxa.
 License: GPL (>= 2.0)
 LazyLoad: yes
 URL: https://github.com/leondap/recluster
 NeedsCompilation: no
 Encoding: UTF-8
-RoxygenNote: 7.2.3
-Packaged: 2026-01-25 09:28:28 UTC; leond
+LazyData: true
+Packaged: 2026-01-25 17:38:15 UTC; leond
 Author: Leonardo Dapporto [aut, cre],
   Matteo Ramazzotti [aut],
   Simone Fattorini [aut],
@@ -37,4 +38,4 @@ Author: Leonardo Dapporto [aut, cre],
   Gerard Talavera [aut],
   Roger H.L. Dennis [aut]
 Repository: CRAN
-Date/Publication: 2026-01-25 09:40:02 UTC
+Date/Publication: 2026-01-26 10:20:02 UTC

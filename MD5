@@ -1,4 +1,4 @@
-53e595d064baf529a1821dbabbb30efe *DESCRIPTION
+71ecf0df29cea7eaa98b53ccf2fd2c2f *DESCRIPTION
 1d112cd331dd98675e5b9524a82cc521 *NAMESPACE
 8fd8613cce3a5669a5768487d13b61f9 *R/ah2sf.R
 289caa37494be72a8171a77551d76147 *R/ape_internal.R
@@ -19,7 +19,7 @@ f2aa24a78bc5f850eabc7ed9c3a048df *R/biodecrypt.wrap.R
 8a0eb6b4068d178e9284309c04d59c24 *R/recluster.boot.R
 ca111629287839659677d379e7037d61 *R/recluster.check.R
 70b3ff15f278c3509f6294d80c82462f *R/recluster.col.R
-407c341bb2056de6244a5dcc668ca817 *R/recluster.cons.R
+1fbe305721ceb652f56e77901cc3d7df *R/recluster.cons.R
 6857f5e129f04723050737d79e4742cb *R/recluster.dist.R
 c1de86bdb30708e7405dbb0cfb163393 *R/recluster.expl.R
 07f0e44e23e2b2885b0c4e1cd0d421ef *R/recluster.expl.diss.R
@@ -37,19 +37,19 @@ bed58a7cc0accb1fc39d3a0195b60c3f *R/recluster.multi.R
 65cc55cdb4dc01e2ea0de0c76a2c81e2 *R/recluster.plot.pie.R
 a9fc95fa4215ac8b8686df3615af7a92 *R/recluster.plot.sites.col.R
 943b61b231fb62260de35e7fb4b7536e *R/recluster.procrustes.R
-c12293f785abf51321bc5a49c9f43878 *R/recluster.region.R
+f9f0c2d745407ef1417da4ff24e0d2e7 *R/recluster.region.R
 76f392f43d41c47a3cb4e71778c0fe9e *R/recluster.rotate.R
 6a6371e0db12307cd13b4988a2416dba *R/recluster.test.dist.R
 4c77d446e9d0630d552309ba97eeb23d *R/unifrac.R
 0f6c764d85bcdf85d6b6e79522806bff *R/unifracpd.R
 ed831b7f35adc5cbbfa59c4f049d23f5 *R/unifract.R
 270c305be282efadc76225d311ecea8f *README.md
-17d3cb311543ad004754483482e41714 *data/dataisl.rda
+588962b0df334531c28a04587791c42a *data/dataisl.rda
 5db3ddcf443a5b59a2501a4e806c6ea8 *data/datamod.rda
 841d7f60dcf05a392ec985ec8480a915 *data/multiboot.rda
 429ac9e8ca169d11d4a03d7554772940 *data/treebut.rda
 fec48b126f671fb8fd6e64ab62d7be6d *data/treemod.rda
-a3aefc21a1cbae24316ce91991214b9c *man/biodecrypt.Rd
+b902bb969ab0768cad28f462b385e51d *man/biodecrypt.Rd
 c84b54ecaddcf8b3e0a282e0a3dc2067 *man/biodecrypt.cross.Rd
 9d3c740e58a6d8b85bc425373761b62c *man/biodecrypt.optimise.Rd
 3603453e52f70569d7d6a486a85e416a *man/biodecrypt.plot.Rd
@@ -62,7 +62,7 @@ c85f5f30e49253f9aeb8d7f92cfe27aa *man/recluster.Rd
 debca716b796880e6cc889beea3a609a *man/recluster.boot.Rd
 51aa0b8fe4657af543b2b5934433c2f6 *man/recluster.check.Rd
 6904bf1ba2e04d6439b95d21e97100fb *man/recluster.col.Rd
-c3e95ea1af0442f545806f9a7f39a66b *man/recluster.cons.Rd
+ea686754066cfaf83f1281c18cabc1d5 *man/recluster.cons.Rd
 29f54b038e793fc03b77ad419035fd09 *man/recluster.dist.Rd
 dcf6aeb95f90f58e6ade60fb3b19c229 *man/recluster.expl.Rd
 69413f60885c28b1a9227e75b30b2025 *man/recluster.expl.diss.Rd
@@ -80,7 +80,7 @@ df09af200af572e925c19afa421b6351 *man/recluster.plot.col.Rd
 96ba3bdc1824ed546701a8aabaecc270 *man/recluster.plot.pie.Rd
 d03931162256185ae5257c6ad8354f44 *man/recluster.plot.sites.col.Rd
 e8d1ccbd63930e7ae7142df70b558310 *man/recluster.procrustes.Rd
-5f90ac17c963c4f466be2abf4b7c1a31 *man/recluster.region.Rd
+fa435e6f2c5d8297894d99f439375b64 *man/recluster.region.Rd
 8149737df8d7134d0a701c5346478244 *man/recluster.rotate.Rd
 9b297a29afa54d928afe3a77de30288f *man/recluster.test.dist.Rd
 345ea1e5cb8f1f121060f44eb7f78bf9 *man/treebut.Rd
