@@ -2,22 +2,34 @@ recluster.region <- function(mat, tr = 50, dist = "simpson", method = "ward.D2",
                               members = NULL, phylo = NULL,
                               mincl = 2, maxcl = 10,
                               rettree = FALSE, retmat = FALSE, retmemb = FALSE) {
-  rows <- nrow(mat)
   clusters <- maxcl - mincl + 1
-  mat2 <- as.matrix(mat)
+  is_dist <- inherits(mat, "dist")
 
-  orig_names <- rownames(mat2)
+  if (is_dist) {
+    rows <- attr(mat, "Size")
+    orig_names <- attr(mat, "Labels")
+  } else {
+    mat2 <- as.matrix(mat)
+    rows <- nrow(mat2)
+    orig_names <- rownames(mat2)
+  }
   if (is.null(orig_names)) orig_names <- as.character(seq_len(rows))
 
   tab2 <- array(NA_integer_, dim = c(rows, tr, clusters),
                 dimnames = list(orig_names, NULL, as.character(mincl:maxcl)))
 
-  if (data.class(mat) == "dist") {
+  if (is_dist) {
     distam <- mat
   } else {
-    distam <- recluster.dist(mat2, phylo = phylo, dist = dist)
+    dist_fun <- .recluster_dist_fun(dist, phylo, explicit = !missing(dist))
+    distam <- dist_fun(mat2)
   }
   dista <- as.matrix(distam)
+  dimnames(dista) <- list(orig_names, orig_names)
+
+  if (!is.null(members) && length(members) != rows) {
+    stop("members must have one value for each row of mat.")
+  }
 
   for (i in seq_len(tr)) {
     samp_idx <- sample(seq_len(rows))
@@ -29,7 +41,8 @@ recluster.region <- function(mat, tr = 50, dist = "simpson", method = "ward.D2",
       if (method == "diana") {
         tree <- cluster::diana(as.dist(dista2))
       } else {
-        tree <- hclust(as.dist(dista2), members = members, method = method)
+        # members must follow the same random order as the rows of dista2
+        tree <- hclust(as.dist(dista2), members = members[samp_idx], method = method)
       }
     }
 
@@ -48,10 +61,10 @@ recluster.region <- function(mat, tr = 50, dist = "simpson", method = "ward.D2",
 
   if (any(is.na(tab2))) {
     bad_rows <- unique(which(apply(is.na(tab2), 1, any)))
-    warning("NAs produced in membership table for rows ",
+    warning("NAs produced in membership table for rows: ",
             paste(orig_names[bad_rows], collapse = ", "),
-            " Check rownames consistency and sampling.")
-        stop("NAs found in tab2 aborting. See warning for problematic rows.")
+            ". Check rownames consistency and sampling.")
+        stop("NAs found in tab2 - aborting. See warning for problematic rows.")
   }
 
 matrices <- array(NA_real_, dim = c(rows, rows, clusters),

@@ -1,12 +1,16 @@
 recluster.cons <- function(mat, phylo = NULL, tr = 100, p = 0.5,
                            dist = "simpson", method = "average",
-                           blenghts = TRUE, select = FALSE) {
+                           blenghts = TRUE, select = FALSE,
+                           seed = NULL) {
+
+  if (!is.null(seed)) set.seed(seed)
 
   # distanza
   if (inherits(mat, "dist")) {
     distance <- mat
   } else {
-    distance <- recluster.dist(mat, phylo, dist)
+    dist_fun <- .recluster_dist_fun(dist, phylo, explicit = !missing(dist))
+    distance <- dist_fun(mat)
   }
 
   dist_mat <- as.matrix(distance)

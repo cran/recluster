@@ -1,199 +1,273 @@
-biodecrypt<-function (mat, id, alpha = NULL, ratio = 2.5, buffer = 90000, polygon = NULL, 
-    checkdist = T, minimum = 7, plot = F, map = NULL, xlim = NULL, 
-    ylim = NULL, main = NULL) 
-{
-    res <- NULL
-	alphaused<-NULL
-    res$type <- "sep"
-    borders <- NULL
-    taxa <- length(which(unique(id)>0))
-    colnames(mat) <- c("Long", "Lat")
-	usenondupl<-which(!(duplicated(cbind(mat,id))))
-	mat<-mat[usenondupl,]
-	id<-id[usenondupl]
-	matpunti<-st_as_sf(as.data.frame(mat),coords = c("Long","Lat"), crs = 4326)
-    distances <- matrix(0, nrow(mat), taxa)
-    distances2 <- matrix(0, nrow(mat), taxa)
-    if (is.null(alpha)) {
-        alpha = rep(10, taxa)
-    }
-	if (length(alpha)==1) {
-	alph<-alpha
-        alpha = rep(alph, taxa)
+biodecrypt <- function(mat, id, alpha = NULL, ratio = 2.5, buffer = 90,
+                       polygon = NULL, checkdist = TRUE, minimum = 7,
+                       plot = FALSE, map = NULL, xlim = NULL, ylim = NULL,
+                       main = NULL, crs_area = NULL) {
+
+  # buffer, distances (mindist) are expressed in kilometres; areas in km^2
+
+  quiet <- function(expr) suppressWarnings(suppressMessages(expr))
+
+  # ---- input checks ---------------------------------------------------------
+  mat <- as.matrix(mat)
+  if (ncol(mat) != 2) {
+    stop("mat must have two columns: longitude and latitude (decimal degrees).")
+  }
+  if (nrow(mat) != length(id)) {
+    stop("mat and id must refer to the same number of records.")
+  }
+  storage.mode(mat) <- "double"
+  if (anyNA(mat)) stop("mat contains missing coordinates.")
+  if (!is.numeric(buffer) || length(buffer) != 1 || is.na(buffer) || buffer < 0) {
+    stop("buffer must be a single non-negative number (kilometres).")
+  }
+  if (!is.numeric(ratio) || length(ratio) != 1 || is.na(ratio) || ratio <= 0) {
+    stop("ratio must be a single positive number.")
+  }
+
+  res <- list()
+  res$type <- "sep"
+
+  old_s2 <- sf::sf_use_s2()
+  quiet(sf::sf_use_s2(FALSE))
+  on.exit(quiet(sf::sf_use_s2(old_s2)), add = TRUE)
+
+  colnames(mat) <- c("Long", "Lat")
+
+  # ---- duplicated records (same coordinates and same id) ---------------------
+  n_input <- nrow(mat)
+  key <- paste(mat[, 1], mat[, 2], id, sep = "_")
+  kept <- which(!duplicated(key))
+  map_to_kept <- match(key, key[kept])   # input row -> row in deduplicated data
+
+  mat <- mat[kept, , drop = FALSE]
+  id <- id[kept]
+
+  # ---- taxa coding -----------------------------------------------------------
+  unknown <- is.na(id) | id == 0 | id == "0"
+  taxa_ids <- sort(unique(id[!unknown]))
+  taxa <- length(taxa_ids)
+
+  if (taxa < 1) stop("No known taxa in id.")
+
+  id_internal <- rep(0, length(id))
+  for (j in seq_along(taxa_ids)) {
+    id_internal[!unknown & id == taxa_ids[j]] <- j
+  }
+  names(taxa_ids) <- seq_along(taxa_ids)
+
+  if (is.null(alpha)) alpha <- rep(10, taxa)
+  if (length(alpha) == 1) alpha <- rep(alpha, taxa)
+  if (length(alpha) != taxa) {
+    stop("alpha must have length 1 or the same number of known taxa.")
+  }
+
+  matpunti <- sf::st_as_sf(as.data.frame(mat), coords = c("Long", "Lat"), crs = 4326)
+  crs_ref <- sf::st_crs(matpunti)
+
+  if (!is.null(polygon)) {
+    polygon <- quiet(sf::st_make_valid(sf::st_transform(polygon, crs_ref)))
+  }
+
+  if (is.null(xlim)) xlim <- range(mat[, 1])
+  if (is.null(ylim)) ylim <- range(mat[, 2])
+
+  if (plot) {
+    plot(cbind(xlim, ylim), type = "n", main = main, xlab = "", ylab = "")
+    if (!is.null(map)) plot(sf::st_geometry(map), add = TRUE)
+  }
+
+  convex_hull <- function(pts) {
+    h <- quiet(sf::st_convex_hull(sf::st_union(pts)))
+    .recluster_clean_geom(h, crs_ref = crs_ref)
+  }
+
+  n_geom <- function(x) length(sf::st_geometry(x))
+
+  distances <- matrix(Inf, nrow(mat), taxa)   # km
+  vectab <- matrix(0, nrow(mat), taxa + 1)
+  hulls <- vector("list", taxa)
+  hullpl <- vector("list", taxa)
+  areas <- rep(NA_real_, taxa)               # km^2
+  alphaused <- rep(NA_real_, taxa)
+
+  # ---- hulls for each known taxon ---------------------------------------------
+  for (spec in seq_len(taxa)) {
+
+    taxsp <- which(id_internal == spec)
+    hullas <- matpunti[taxsp, ]
+    hull <- NULL
+    hullspat <- NULL
+
+    if (length(taxsp) >= minimum) {
+
+      hullasp <- unique(mat[taxsp, , drop = FALSE])
+
+      for (increasea in seq(alpha[spec], max(alpha[spec], 20), by = 1)) {
+
+        hulltry <- try({
+          hull_tmp <- alphahull::ahull(hullasp, alpha = increasea)
+          hull_sf <- sf::st_as_sf(ah2sf(hull_tmp))
+          sf::st_crs(hull_sf) <- crs_ref
+          hull_sf <- .recluster_clean_geom(hull_sf, crs_ref = crs_ref)
+          if (n_geom(hull_sf) == 0) stop("empty alpha hull")
+          list(hull = hull_tmp, hullspat = hull_sf)
+        }, silent = TRUE)
+
+        if (!inherits(hulltry, "try-error")) {
+          hull <- hulltry$hull
+          hullspat <- hulltry$hullspat
+          alphaused[spec] <- increasea
+          break
+        }
+      }
     }
 
-    if (is.null(xlim)) {
-        xlim <- c(min(mat[, 1]), max(mat[, 1]))
+    # fewer than 'minimum' records, or no valid alpha hull: convex hull
+    if (is.null(hullspat)) {
+      hullspat <- convex_hull(hullas)
+      hull <- hullspat
+      alphaused[spec] <- NA
     }
-    if (is.null(ylim)) {
-        ylim <- c(min(mat[, 2]), max(mat[, 2]))
+
+    if (!is.null(polygon)) {
+      hullspat <- quiet(sf::st_intersection(hullspat, polygon))
+      hullspat <- .recluster_clean_geom(hullspat, crs_ref = crs_ref)
     }
+
+    hulls[[spec]] <- hullspat
+    hullpl[[spec]] <- hull
+
+    if (n_geom(hullspat) == 0) {
+      warning("The hull of taxon ", taxa_ids[spec],
+              " is empty (e.g. it falls outside 'polygon'); ",
+              "its records cannot be used to attribute unknown records.")
+      areas[spec] <- 0
+      next
+    }
+
     if (plot) {
-        plot(cbind(xlim, ylim), type = "n", main = main)
-        if (!is.null(map)) {
-            plot(map, add = T)
-        }
-    }
-    vectab <- matrix(0, nrow(mat), taxa + 1)
-    hulls <- list()
-    hullpl <- NULL
-    areas <- NULL
-    oldw <- getOption("warn")
-    options(warn = -1)
-    for (spec in 1:taxa) {
-#spec<-1
-        taxsp <- which(id == spec)
-        hullas <- matpunti[taxsp, ]
-        if (nrow(hullas) >= minimum) {
-		hullasp<-mat[taxsp, ]
-            
-		for(increasea in alpha[spec]:20){
-		hull <- ahull(hullasp, alpha = increasea)
-            hull2 <- ah2sf(hull)
-		hulltry<- try(st_as_sf(hull2), silent = TRUE)
-            if (!(inherits(hulltry, "try-error"))) {
-		break}else{
-		}
-		}
-            hullspat<-hulltry
-		alphaused[spec]<-increasea
-            if (!(is.null(polygon))) {
-                hullspat <- st_intersection(hullspat, polygon)
-            }
-        }
-        if (nrow(hullas) < minimum) {
-            hull<-st_convex_hull(st_make_valid(st_union(hullas)))
-		hullspat<-hull
-		if (!(is.null(polygon))) {
-                hullspat <- st_intersection(hull, polygon)
-            }
-        }
-        hulls[[spec]] <- hullspat
-        hullpl[[spec]] <- hull
-        if (plot) {
-            plot(hull, add = T)
-		points(hullas)
-
-        }
-        areas[spec] <- sum(st_area(hulls[[spec]]))
-	pointin <- unlist(st_contains(hulls[[spec]], matpunti))
-        vectab[pointin, spec] <- 1
-	dist_matrix <- st_distance(matpunti , hullspat)
-		distances[,spec]  <- apply(dist_matrix, 1, min)
-        
+      plot(sf::st_geometry(hullspat), add = TRUE)
+      plot(sf::st_geometry(hullas), add = TRUE, pch = 1, cex = 0.5)
     }
 
-    vectab[, ncol(vectab)] <- rowSums(vectab[, 1:taxa])
-    id2 <- id
-    uncertain1 <- which(vectab[, ncol(vectab)] > 1 & id == 0)
-	#uncertain1 are those within two hulls
-    uncertain2 <- which(vectab[, ncol(vectab)] == 0 & id == 0)
-	#uncertain2 are those outside any hull
-    inside <- which(vectab[, ncol(vectab)] == 1 & id == 0)
-	#inside are those within a single hull
-    if (length(uncertain2) > 1) {
-        distancesunc <- distances[uncertain2, ]
-        order <- matrix(NA, length(uncertain2), taxa)
-        for (unc2 in 1:length(uncertain2)) {
-            wh <- uncertain2[unc2]
-            order[unc2, 1:taxa] <- c(1:taxa)[order(distancesunc[unc2, 
-                1:taxa])]
-        }
-        attribution <- order[, 1]
-        for (k in 1:length(uncertain2)) {
-            dist <- distancesunc[k, ]
-            ordereddist <- dist[order(dist)]
-            if (ordereddist[2] > buffer & (ordereddist[2]/ordereddist[1]) > 
-                ratio) {
-                id2[uncertain2[k]] <- attribution[k]
-            }
-        }
+    areas[spec] <- .recluster_area_safe(hullspat, crs_ref = crs_ref, crs_area = crs_area)
+
+    pointin <- unique(unlist(quiet(sf::st_contains(hullspat, matpunti))))
+    if (length(pointin) > 0) vectab[pointin, spec] <- 1
+
+    dist_matrix <- quiet(sf::st_distance(matpunti, hullspat))
+    dist_matrix <- units::drop_units(units::set_units(dist_matrix, "km"))
+    distances[, spec] <- apply(dist_matrix, 1, min)
+  }
+
+  vectab[, ncol(vectab)] <- rowSums(vectab[, seq_len(taxa), drop = FALSE])
+
+  # ---- attribution of unknown records ------------------------------------------
+  id2_internal <- id_internal
+
+  uncertain2 <- which(vectab[, ncol(vectab)] == 0 & id_internal == 0)
+  inside <- which(vectab[, ncol(vectab)] == 1 & id_internal == 0)
+
+  # outside every hull: nearest hull, if the second one is far enough
+  for (k in seq_along(uncertain2)) {
+    d <- distances[uncertain2[k], ]
+    ord <- order(d)
+    od <- d[ord]
+    if (length(od) > 1 && is.finite(od[1]) &&
+        od[2] > buffer && (od[2] / od[1]) > ratio) {
+      id2_internal[uncertain2[k]] <- ord[1]
     }
-    if (length(uncertain2) == 1) {
-        distancesunc <- distances[uncertain2, ]
-        order <- matrix(NA, 1, taxa)
-        order[1, 1:taxa] <- c(1:taxa)[order(distancesunc[1:taxa])]
-        attribution <- order[, 1]
-        ordereddist <- distancesunc[order(distancesunc)]
-        if (ordereddist[2] > buffer & (ordereddist[2]/ordereddist[1]) > 
-            ratio) {
-            id2[uncertain2] <- attribution
-        }
+  }
+
+  # inside exactly one hull: attributed if the other hulls are beyond buffer
+  for (k in seq_along(inside)) {
+    attr_sp <- which(vectab[inside[k], seq_len(taxa)] == 1)
+    other <- distances[inside[k], -attr_sp]
+    if (length(other) > 0 && min(other) > buffer) {
+      id2_internal[inside[k]] <- attr_sp
     }
-    if (length(inside) > 1) {
-        distancesunc <- distances[inside, ]
-        for (k in 1:length(inside)) {
-            attr <- which(vectab[inside[k], 1:taxa] == 1)
-            diste <- distancesunc[k, ]
-            diste <- diste[-attr]
-            if (min(diste) > buffer) {
-                id2[inside[k]] <- attr
-            }
-        }
+  }
+
+  # the nearest identified record must belong to the attributed taxon
+  if (checkdist) {
+    check <- which(id2_internal > 0 & id_internal == 0)
+    known <- which(id_internal > 0)
+    use <- id_internal[known]
+    for (ch in check) {
+      d1 <- quiet(sf::st_distance(matpunti[ch, ], matpunti[known, ]))
+      if (id2_internal[ch] != use[which.min(d1)]) id2_internal[ch] <- 0
     }
-    if (length(inside) == 1) {
-        distancesunc <- distances[inside, ]
-        attr <- which(vectab[inside, 1:taxa] == 1)
-        diste <- distancesunc[-attr]
-        if (min(diste) > buffer) {
-            id2[inside] <- attr
-        }
-    }
-    if (checkdist) {
-        check <- which(id2 > 0 & id == 0)
-        if (length(check > 0)) {
-            for (ch in 1:length(check)) {
-			#ch<-1
-                attrp <- id2[check[ch]]
-			use<-id[which(id > 0)]
-                dist1 <- st_distance(matpunti[check[ch],], matpunti[which(id > 0),])
-			mini<-which.min(dist1)
-                 if (attrp != use[mini]) {
-                  id2[check[ch]] <- 0
-                }
-            }
-        }
-    }
-    intersect <- matrix(NA, taxa, taxa)
-    sympatry <- intersect
+  }
+
+  # ---- overlap among hulls ------------------------------------------------------
+  intersect <- matrix(NA_real_, taxa, taxa)   # km^2
+  sympatry <- matrix(NA_real_, taxa, taxa)
+  mindist <- matrix(NA_real_, taxa, taxa)     # km
+
+  if (taxa > 1) {
     for (k in 1:(taxa - 1)) {
-        for (c in (k+1):taxa) {
-            tryintersect <- try(st_intersection(hulls[[k]], hulls[[c]]), silent = TRUE)
-            if (inherits(tryintersect, "try-error")) {
-                intersect[k, c] <- 0
-                sympatry[k, c] <- 0
-                intersect[c, k] <- intersect[k, c]
-                sympatry[c, k] <- sympatry[k, c]
-            }
-            else {
-                if (!is.null(tryintersect)) {
-		intersect[k, c] <- sum(st_area(st_make_valid(tryintersect)))
-                  sympatry[k, c] <- intersect[k, c]/(areas[c] + 
-                    areas[k] - intersect[k, c])
-                  intersect[c, k] <- intersect[k, c]
-                  sympatry[c, k] <- sympatry[k, c]
-                }
-                if (is.null(tryintersect)) {
-                  intersect[k, c] <- 0
-                  sympatry[k, c] <- 0
-                  intersect[c, k] <- intersect[k, c]
-                  sympatry[c, k] <- sympatry[k, c]
-                }
-            }
-        }
+      for (c in (k + 1):taxa) {
+
+        if (n_geom(hulls[[k]]) == 0 || n_geom(hulls[[c]]) == 0) next
+
+        inter_area <- .recluster_intersection_area_safe(
+          hulls[[k]], hulls[[c]], crs_ref = crs_ref, crs_area = crs_area
+        )
+        intersect[k, c] <- intersect[c, k] <- inter_area
+
+        denom <- areas[c] + areas[k] - inter_area
+        sympatry[k, c] <- if (is.na(denom) || denom <= 0) NA else inter_area / denom
+        sympatry[c, k] <- sympatry[k, c]
+
+        dh <- quiet(sf::st_distance(hulls[[k]], hulls[[c]]))
+        dh <- units::drop_units(units::set_units(dh, "km"))
+        min_dist <- suppressWarnings(min(dh, na.rm = TRUE))
+        if (is.infinite(min_dist)) min_dist <- NA
+        mindist[k, c] <- mindist[c, k] <- min_dist
+      }
     }
-    options(warn = oldw)
-	res$areas <- areas
-    res$intersections <- intersect
-    res$sympatry <- sympatry
-    res$NUR <- (length(which(id2 == 0))/length(which(id == 0))) * 
-        100
-    res$table <- cbind(mat, id2, id)
-    res$hulls <- hulls
-    res$hullpl <- hullpl
-	res$alphaused<-alphaused
-    return(res)
-    if (plot) {
-        points(matpunti, col = id2, cex = 0.5)
-    }
+  }
+
+  lab <- as.character(taxa_ids)
+  dimnames(intersect) <- dimnames(sympatry) <- dimnames(mindist) <- list(lab, lab)
+  diag(mindist) <- 0
+  names(areas) <- names(alphaused) <- names(hulls) <- names(hullpl) <- lab
+
+  # ---- back to the user's id coding ------------------------------------------------
+  to_user_ids <- function(internal) {
+    out <- rep(NA, length(internal))
+    out[internal == 0] <- if (is.character(id)) "0" else 0
+    out[internal > 0] <- as.character(taxa_ids[internal[internal > 0]])
+    if (!is.character(id)) out <- suppressWarnings(as.numeric(out))
+    out
+  }
+  id2 <- to_user_ids(id2_internal)
+
+  if (plot) {
+    plot(sf::st_geometry(matpunti), add = TRUE,
+         col = as.numeric(as.factor(id2)), cex = 0.5)
+  }
+
+  n_unknown <- sum(id_internal == 0)
+
+  res$areas <- areas
+  res$intersections <- intersect
+  res$sympatry <- sympatry
+  res$mindist <- mindist
+  res$NUR <- if (n_unknown > 0) sum(id2_internal == 0) / n_unknown * 100 else NA
+  # data frame: coordinates stay numeric even when id is character
+  res$table <- data.frame(Long = mat[, 1], Lat = mat[, 2], id2 = id2, id = id,
+                          stringsAsFactors = FALSE)
+  res$hulls <- hulls
+  res$hullpl <- hullpl
+  res$alphaused <- alphaused
+  res$taxa_ids <- taxa_ids
+  res$crs_area <- crs_area
+  res$table_internal <- cbind(mat, id2_internal = id2_internal, id_internal = id_internal)
+  # attribution for every input record, duplicates included (same order as input)
+  res$kept <- kept
+  res$id2_all <- id2[map_to_kept]
+  res$id2_internal_all <- id2_internal[map_to_kept]
+  res$units <- c(buffer = "km", mindist = "km", areas = "km^2", intersections = "km^2")
+  return(res)
 }

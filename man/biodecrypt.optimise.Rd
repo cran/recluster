@@ -33,7 +33,7 @@ The penalty threshold for inclusion in the calculation.
 The optimized ratio value.
 }
 \item{buffer}{
-The optimized buffer value.
+The optimized buffer value, in kilometres.
 }
 \item{alpha}{
 The optimized alpha value.

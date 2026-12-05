@@ -1,12 +1,14 @@
 Package: recluster
 Type: Package
 Title: Ordination Methods for the Analysis of Beta-Diversity Indices
-Version: 3.5
-Date: 2026-01-25
+Version: 3.6
+Date: 2026-12-05
 Depends: R (>= 4.0.0)
-Imports: alphahull, ape, sf, sp, vegan, grDevices, graphics, stats,
-        utils, phytools, phangorn, picante, cluster, plotrix
-Suggests: betapart
+Imports: alphahull, ape, sf (>= 1.0-0), lwgeom, units, vegan,
+        grDevices, graphics, stats, utils, phytools, phangorn, picante,
+        cluster, plotrix
+Suggests: betapart, knitr, rmarkdown
+VignetteBuilder: knitr
 Authors@R: c(
     person(given = "Leonardo", family = "Dapporto",
            role = c("aut", "cre"),
@@ -30,7 +32,7 @@ URL: https://github.com/leondap/recluster
 NeedsCompilation: no
 Encoding: UTF-8
 LazyData: true
-Packaged: 2026-01-25 17:38:15 UTC; leond
+Packaged: 2026-12-05 09:55:18 UTC; leond
 Author: Leonardo Dapporto [aut, cre],
   Matteo Ramazzotti [aut],
   Simone Fattorini [aut],
@@ -38,4 +40,4 @@ Author: Leonardo Dapporto [aut, cre],
   Gerard Talavera [aut],
   Roger H.L. Dennis [aut]
 Repository: CRAN
-Date/Publication: 2026-01-26 10:20:02 UTC
+Date/Publication: 2026-12-05 10:20:02 UTC
